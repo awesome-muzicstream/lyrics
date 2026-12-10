@@ -1,0 +1,6 @@
+{
+  "id": "lyrics",
+  "name": "Lyrics",
+  "description": "Lyrics from LRCLIB, Musixmatch, Genius, LyricsPlus and more (Riff's providers). Plays no music.",
+  "folder": false
+}
