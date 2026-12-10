@@ -1,0 +1,6 @@
+name = "muzic-lyrics"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Settings (all optional), set with `npx wrangler secret put NAME` or in the Cloudflare dashboard:
+# SOURCE_PASSWORD, SOURCE_CONTACT, LYRICS_BLOCK, MUSIXMATCH_TOKEN
