@@ -1,19 +1,19 @@
 {
   "name": "muzic-source-lyrics",
-  "version": "0.1.0",
   "private": true,
-  "type": "module",
+  "license": "MIT",
   "scripts": {
-    "dev": "bun --watch src/server.ts",
-    "start": "bun src/server.ts",
-    "test": "bun test ./test",
-    "check": "tsc --noEmit",
-    "deploy": "wrangler deploy"
+    "dev": "wrangler dev",
+    "deploy": "sh -c 'command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --target wasm32-unknown-unknown; [ -f \"$HOME/.cargo/env\" ] && . \"$HOME/.cargo/env\"; rustup target add wasm32-unknown-unknown >/dev/null 2>&1; wrangler deploy'"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4",
-    "@types/bun": "^1",
-    "typescript": "^5",
     "wrangler": "^4"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SOURCE_CONTACT": {
+        "description": "Optional: link to your imprint or contact page, shown in MuzicStream. Leave empty if you have none."
+      }
+    }
   }
 }

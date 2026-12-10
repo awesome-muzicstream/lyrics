@@ -1,6 +1,15 @@
+# MuzicStream source "Lyrics" as a Cloudflare Worker, built from lyrics.rs.
+# Deploy in your own Cloudflare account: npm install, then npm run deploy (needs Rust).
 name = "muzic-lyrics"
-main = "src/index.ts"
+main = "build/index.js"
 compatibility_date = "2026-12-01"
+workers_dev = true
 
-# Settings (all optional), set with `npx wrangler secret put NAME` or in the Cloudflare dashboard:
-# SOURCE_PASSWORD, SOURCE_CONTACT, LYRICS_BLOCK, MUSIXMATCH_TOKEN
+[build]
+command = "cargo install -q \"worker-build@^0.9\" && worker-build --release"
+
+# Optional, set after deploying under Settings > Variables and Secrets:
+# SOURCE_NAME, SOURCE_SHORT, SOURCE_CONTACT; as secrets: SOURCE_PASSWORD, MUSIXMATCH_TOKEN and
+# LYRICS_BLOCK (a secret, so a new deploy does not reset the list of taken-down songs).
+[vars]
+SOURCE_CONTACT = ""

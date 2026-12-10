@@ -1,8 +1,8 @@
-# MuzicStream-Quelle für Songtexte
+[English](README.md) | **Deutsch**
 
-[English](README.md) | Deutsch
+# MuzicStream-Quelle „Lyrics“
 
-Eine Songtext-Quelle für [MuzicStream](https://github.com/eierman324/MuzicStream). Sie beantwortet `GET /lyrics` mit synchronisierten (wort- oder zeilengenauen) oder einfachen Songtexten aus den Songtext-Anbietern von [Riff](https://github.com/rootscripts/riff): LRCLIB, Musixmatch, Genius, LyricsPlus, Apple Music (AMLL), QQ Music, Kugou und NetEase. Die Antworten aller Anbieter werden gereiht: wortgenau vor zeilengenau vor reinem Text, dann nach Passgenauigkeit von Titel, Künstler und Dauer.
+Eine Songtext-Quelle für [MuzicStream](https://github.com/eierman324/MuzicStream). Sie beantwortet `GET /lyrics` mit synchronisierten (wort- oder zeilengenauen) oder einfachen Songtexten aus den Songtext-Anbietern von [Riff](https://github.com/rootscripts/riff): LRCLIB, Musixmatch, Genius, LyricsPlus, Apple Music (AMLL), QQ Music, Kugou und NetEase. Die Antworten aller Anbieter werden gereiht: wortgenau vor zeilengenau vor reinem Text, dann nach Passgenauigkeit von Titel, Künstler und Dauer. Der ganze Code steht in [`lyrics.rs`](lyrics.rs).
 
 Sie **spielt keine Musik** (`"play": false` im Manifest). Füge sie in MuzicStream unter „Quellen“ neben deinen anderen Quellen hinzu; der Player zeigt dann ihre Songtexte zu den Songs, die diese Quellen spielen.
 
@@ -10,56 +10,58 @@ Sie **spielt keine Musik** (`"play": false` im Manifest). Füge sie in MuzicStre
 
 Das Projekt ist dafür gedacht, eine eigene private Kopie für dich selbst zu betreiben. Es gibt **keine öffentliche Instanz**, und bitte betreibe auch keine.
 
-Die Songtexte kommen von inoffiziellen Schnittstellen Dritter. Wer eine Kopie betreibt, ist selbst dafür verantwortlich, die Nutzungsbedingungen der Anbieter und die Urheberrechte an den Songtexten zu beachten. Bittet ein Rechteinhaber darum, Songtexte zu entfernen, trage den Song in `LYRICS_BLOCK` ein (siehe unten); die Quelle antwortet für ihn dann mit 404.
+Die Songtexte kommen von inoffiziellen Schnittstellen Dritter, die sich jederzeit ändern oder sperren können. Wer eine Kopie betreibt, ist selbst dafür verantwortlich, die Nutzungsbedingungen der Anbieter und die Urheberrechte an den Songtexten zu beachten. Bittet ein Rechteinhaber darum, Songtexte zu entfernen, trage den Song in `LYRICS_BLOCK` ein (siehe unten); die Quelle antwortet für ihn dann mit 404.
 
 ## Starten
 
+### Lokal
+
+Braucht [Rust](https://rustup.rs).
+
+```bash
+cargo run --release   # lauscht auf Port 8788
+```
+
+Oder die ausführbare Datei für dein System aus den Releases laden und starten. MuzicStream braucht HTTPS, also vor eine lokale Kopie einen Reverse Proxy oder Tunnel setzen und dann ihre Adresse in MuzicStream unter „Quellen“ eintragen.
+
+Tests (offline): `cargo test`.
+
 ### Als Cloudflare Worker (im eigenen Konto)
 
-```sh
+Braucht Node.js; Rust installiert das Deploy-Skript, falls es fehlt.
+
+```bash
 npm install
-npx wrangler login
-npm run deploy
+npm run deploy        # wrangler fragt nach der Cloudflare-Anmeldung
 ```
 
-Einstellungen als Secrets setzen, z. B. `npx wrangler secret put SOURCE_PASSWORD`, oder im Cloudflare-Dashboard. Dann die Adresse des Workers (`https://muzic-lyrics.<deine-subdomain>.workers.dev/`) in MuzicStream eintragen.
-
-### Lokal mit Bun
-
-```sh
-npm install
-npm start          # http://localhost:8788, PORT ändert den Port
-```
-
-Einstellungen kommen aus Umgebungsvariablen. MuzicStream braucht HTTPS, also vor eine lokale Kopie einen Reverse Proxy oder Tunnel setzen.
-
-### Entwicklung
-
-```sh
-npm test           # Offline-Tests (bun test)
-npm run check      # tsc --noEmit
-npm run dev        # startet bei Änderungen neu
-```
+Dann die Adresse des Workers (`https://muzic-lyrics.<deine-subdomain>.workers.dev/`) in MuzicStream eintragen. Einstellungen im Cloudflare-Dashboard unter Settings > Variables and Secrets setzen.
 
 ## Einstellungen
 
-Alle optional.
+Als Umgebungsvariablen (bei Cloudflare: Variablen und Secrets), alle optional:
 
-| Name | Bedeutung |
+| Variable | Bedeutung |
 |---|---|
-| `SOURCE_PASSWORD` | Passwort der Quelle. MuzicStream schickt es als `Authorization: Bearer <Passwort>` bei jeder Anfrage außer `/muzic.json`. Ohne Passwort kann jeder die Quelle nutzen, der ihre Adresse kennt. |
-| `SOURCE_CONTACT` | Link zu deinem Impressum oder deiner Kontaktseite, wird in MuzicStream angezeigt. |
-| `LYRICS_BLOCK` | Songs, die nie Songtexte bekommen (Entfernungen): Einträge `Künstler - Titel`, getrennt durch `;` oder Zeilenumbrüche. Groß-/Kleinschreibung, Akzente, Leerzeichen und Satzzeichen zählen nicht. |
+| `SOURCE_NAME` | Anzeigename (Standard: „Lyrics“) |
+| `SOURCE_SHORT` | Kurzname für das Badge, max. 6 Zeichen (Standard: „LYR“) |
+| `SOURCE_CONTACT` | Link zum Impressum/Kontakt des Betreibers |
+| `SOURCE_PASSWORD` | Passwort für die Quelle (leer = offen für jeden, der die Adresse kennt) |
+| `LYRICS_BLOCK` | Songs, die nie Songtexte bekommen (Entfernungen): Einträge `Künstler - Titel`, getrennt durch `;` oder Zeilenumbrüche. Groß-/Kleinschreibung, Akzente, Leerzeichen und Satzzeichen zählen nicht. Bei Cloudflare als Secret setzen, damit ein neues Deploy es nicht zurücksetzt. |
 | `MUSIXMATCH_TOKEN` | Eigenes Musixmatch-Benutzertoken. Ohne wird automatisch eines geholt. |
-| `PORT` | Port des lokalen Servers (Standard 8788). |
+| `PORT` | Port des lokalen Servers (Standard: 8788) |
 
 ## Endpunkte
 
-Nach dem [MuzicStream-Quellen-Standard](https://github.com/eierman324/MuzicStream):
+Nach dem [MuzicStream-Quellen-Standard](https://github.com/eierman324/MuzicStream) (`docs/SOURCE-API.md`):
 
 - `GET /muzic.json`: Manifest (`features: ["lyrics"]`, `play: false`).
-- `GET /lyrics?title=…&artist=…&album=…&dur=…&n=…`: `{provider, sync, candidates, n, lines | plain, rtl}`, Zeiten in Millisekunden; `n` wählt den n-besten von `candidates` verschiedenen Songtexten. 404, wenn es keine gibt (auch bei Instrumentals und gesperrten Songs). Erfolgreiche Antworten dürfen einen Tag gecacht werden (`Cache-Control: max-age=86400`); die gereihte Liste bleibt außerdem im Speicher, damit `n` die Anbieter nicht erneut fragt.
+- `GET /lyrics?title=…&artist=…&album=…&dur=…&n=…`: `{provider, sync, candidates, n, lines | plain, rtl}`, Zeiten in Millisekunden; `n` wählt den n-besten von `candidates` verschiedenen Songtexten. 404, wenn es keine gibt (auch bei Instrumentals und gesperrten Songs). Antworten dürfen einen Tag gecacht werden; die gereihte Liste bleibt außerdem im Speicher (gefundene Texte eine Woche, „keine“ einen Tag), damit `n` die Anbieter nicht erneut fragt.
+
+## Gemeinsamer Code
+
+Alles nach der Zeile `// ==== SHARED ====` in `lyrics.rs` ist eine Kopie des Codes, den alle Quellen in [MuzicStream](https://github.com/eierman324/MuzicStream) (`sources/commons`) teilen. Nicht hier ändern, sondern von dort aktualisieren.
 
 ## Lizenz
 
-Der Anbieter-Code in `src/riff.ts` stammt aus Riff, MIT-Lizenz, Copyright (c) 2026 rootscripts: siehe [src/LICENSE-riff](src/LICENSE-riff).
+MIT, siehe [`LICENSE`](LICENSE). Die Songtext-Anbieter sind aus Riff portiert (MIT, siehe [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)).

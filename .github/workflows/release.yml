@@ -1,7 +1,7 @@
 name: Release
 
-# A GitHub release per version: tag lyrics-v<version from package.json>, with source.json and a
-# standalone executable (Bun) for Windows, macOS and Linux. Bumping `version` in package.json publishes it.
+# A GitHub release per version: tag lyrics-v<version from Cargo.toml>, with source.json and the
+# standalone executable for Windows and Linux (no macOS: macOS runners did not start for this repo). Bumping `version` in Cargo.toml publishes it.
 # Same tag and asset names as the source releases of MuzicStream, so the desktop app can host it
 # from a source list.
 
@@ -13,36 +13,83 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: true
+
 jobs:
-  release:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(jq -r .version package.json)
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           tag="lyrics-v$version"
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag exists"; else echo "tag=$tag" >> "$GITHUB_OUTPUT"; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - if: steps.plan.outputs.tag != ''
-        run: |
-          npm ci --ignore-scripts
-          bun test ./test
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, name: linux-x86_64 }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, name: linux-aarch64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-x86_64 }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, name: windows-aarch64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --locked --bin muzic-lyrics --target ${{ matrix.target }}
+      - run: |
+          ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
           mkdir -p dist
-          for t in linux-x64:linux-x86_64 linux-arm64:linux-aarch64 windows-x64:windows-x86_64.exe darwin-x64:macos-x86_64 darwin-arm64:macos-aarch64; do
-            bun build src/server.ts --compile --target="bun-${t%%:*}" --outfile "dist/muzic-lyrics-${t#*:}"
-          done
-          { cat LICENSE; printf '\n\n==== Riff (lyrics providers, src/riff.ts) ====\n\n'; cat src/LICENSE-riff
-            printf '\n\n==== Bun (runtime inside the executables) ====\n\nMIT License, Copyright (c) Oven, see https://github.com/oven-sh/bun/blob/main/LICENSE.md\n'; } > dist/THIRD-PARTY.txt
-          jq --arg v "${{ steps.plan.outputs.version }}" '. + {version: $v}' source.json > dist/source.json
-          (cd dist && sha256sum * > SHA256SUMS)
-      - if: steps.plan.outputs.tag != ''
-        env:
+          cp "target/${{ matrix.target }}/release/muzic-lyrics$ext" "dist/muzic-lyrics-${{ matrix.name }}$ext"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+
+  release:
+    needs: [plan, build]
+    # Also when some systems failed to build: the release has the executables that exist
+    if: always() && needs.plan.outputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: THIRD-PARTY.txt
+        run: |
+          {
+            cat LICENSE
+            [ -f THIRD_PARTY_LICENSES.md ] && { printf '\n\n==== Notices of this source ====\n\n'; cat THIRD_PARTY_LICENSES.md; }
+            printf '\n\n==== Rust crates ====\n\n'
+            cargo about generate --locked -c .github/about.toml .github/third-party.hbs
+          } > dist/THIRD-PARTY.txt
+      - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.plan.outputs.tag }}" dist/* --target "$GITHUB_SHA" \
-            --title "Lyrics ${{ steps.plan.outputs.version }}" \
-            --notes "Standalone executable of this source (Bun); licenses in THIRD-PARTY.txt."
+          ls dist/muzic-* >/dev/null
+          jq --arg v "${{ needs.plan.outputs.version }}" '. + {version: $v}' source.json > dist/source.json
+          (cd dist && sha256sum * > SHA256SUMS)
+          gh release create "${{ needs.plan.outputs.tag }}" dist/* --target "$GITHUB_SHA"             --title "$(jq -r .name source.json) ${{ needs.plan.outputs.version }}"             --notes "Standalone executable of this source; licenses in THIRD-PARTY.txt."

@@ -1,3 +1,10 @@
+# Third-party licenses
+
+The lyrics providers, parsers, matching and ranking in the `catalog` module of [`lyrics.rs`](lyrics.rs) are ported from [Riff](https://github.com/rootscripts/riff) (`src/server/server.js`: `fetchLyricsDirect`, `handleLyricsCandidates`, `fetchGeniusCandidates`, `extractGeniusLyrics`, `fetchMusixmatchLyrics`, `fetchMusixmatchRichsyncWords`, `fetchLyricsPlusWords`, `fetchAmllTtmlWords`, `fetchQQMusicWords`, `fetchKugouWords`, `fetchKugouLyrics`, `fetchNeteaseLyrics`, `fetchNetEaseWords` and their parsers; `src/renderer/modules/lyrics.js`: `cleanLyricsSearchMetadata`, `rankCandidate`, `parseEnhancedLrcWords`; `src/renderer/lyrics-rtl.js`: `isRtlText`).
+
+## Riff
+
+```
 MIT License
 
 Copyright (c) 2026 rootscripts
@@ -19,3 +26,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
